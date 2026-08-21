@@ -16,6 +16,14 @@ import 'package:flutter_timezone_observer/flutter_timezone_observer.dart';
 /// 5. Safely cancels the stream subscription and disposes the listener
 ///    in [dispose].
 /// 6. Provides a hook [onTimezoneChanged] for the [State] to react to updates.
+///
+/// ---
+///
+/// **Note:** on web, steps 3 and 4 never trigger, because Flutter's web engine
+/// reports [AppLifecycleState.hidden] instead of [AppLifecycleState.paused]
+/// when the tab goes into the background. The web implementation of the plugin
+/// re-reads the timezone when the page becomes visible again, so returning to
+/// the tab still delivers the new zone through the stream.
 mixin AppLifecycleAwareTimezoneObserverMixin<T extends StatefulWidget>
     on State<T> {
   AppLifecycleListener? _lifecycleListener;
@@ -75,6 +83,8 @@ mixin AppLifecycleAwareTimezoneObserverMixin<T extends StatefulWidget>
   ///
   /// Defaults to `false`. Override this in your [State]
   /// if you need to process timezone events in the background.
+  ///
+  /// Has no effect on web, where the app is never reported as paused.
   @protected
   bool get emitTimezoneWhenPaused => false;
 

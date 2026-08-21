@@ -1,3 +1,9 @@
+# 1.2.0 (2026-08-21)
+
+### Features
+
+* feat: add web support — the IANA timezone is read from `Intl.DateTimeFormat`, and changes are detected on `visibilitychange` / `focus` and by polling while the page is visible
+
 # 1.1.0 (2026-07-06)
 
 ### Features

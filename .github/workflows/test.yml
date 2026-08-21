@@ -29,5 +29,8 @@ jobs:
       - name: Run tests with coverage
         run: flutter test --coverage
 
+      - name: Run tests in Chrome (web implementation)
+        run: flutter test --platform chrome
+
       - name: Upload to Codecov
         uses: codecov/codecov-action@v5

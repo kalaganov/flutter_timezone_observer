@@ -13,10 +13,23 @@ A Flutter package for accessing the native device timezone (IANA) and observing 
 ## Features
 
 * **Get Current Timezone:** One-time async call to get the current IANA timezone (e.g., `America/New_York`).
-* **Listen to Changes:** Get a `Stream` of timezone changes broadcast by the native platform.
+* **Listen to Changes:** Get a `Stream` of timezone changes reported by the platform.
 * **Lifecycle-Aware Mixin:** Includes `AppLifecycleAwareTimezoneObserverMixin` to automatically re-fetch the timezone when the app resumes.
 * **Simple Mixin:** Includes a basic `TimezoneObserverMixin` for simple use cases.
 * **Minimal:** No external Flutter package dependencies.
+
+---
+
+## Platform Support
+
+| Platform | Timezone source                                    | Change detection                                                             |
+|----------|----------------------------------------------------|------------------------------------------------------------------------------|
+| Android  | `ZoneId.systemDefault()`                           | `ACTION_TIMEZONE_CHANGED` broadcast                                          |
+| iOS      | `TimeZone.current.identifier`                      | `NSSystemTimeZoneDidChange` notification                                     |
+| Web      | `Intl.DateTimeFormat().resolvedOptions().timeZone` | Re-read on `visibilitychange` / `focus`, plus polling every 5s while visible |
+
+The public API is identical on every platform — see the notes on [Web](#web) for
+the differences in how changes are detected there.
 
 ---
 
@@ -141,6 +154,57 @@ class _MyWidgetState extends State<MyWidget>
   }
 }
 ```
+
+---
+
+## Web
+
+Browsers do not broadcast a "timezone changed" event, so the change cannot be
+observed the way it is on Android and iOS. Instead, the web implementation
+re-reads `Intl.DateTimeFormat().resolvedOptions().timeZone`:
+
+* Immediately when the page becomes visible again or the window regains focus —
+  the usual path when the user changes the timezone in the OS settings and
+  switches back to the browser.
+* Every 5 seconds while the page is visible. Polling is suspended while the page
+  is hidden, since browsers throttle timers in background tabs anyway.
+
+`onTimezoneChanged` only emits when the value actually differs from the
+previously seen one, so the polling is invisible to your listeners.
+
+Nothing has to be registered manually: the plugin is wired up by Flutter's web
+plugin registrant. Both `dart2js` and `dart2wasm` builds are supported.
+
+### Notes and limitations
+
+* Detection depends on the browser refreshing the timezone it has resolved for
+  the page. Current versions of Chrome, Firefox and Safari do that when the OS
+  timezone changes; a browser that only refreshes on reload cannot be observed
+  by any polling strategy.
+* The mixins work on web, but through the stream rather than through the app
+  lifecycle: Flutter's web engine never reports `AppLifecycleState.paused` (it
+  reports `hidden` instead), so in `AppLifecycleAwareTimezoneObserverMixin` the
+  re-fetch on resume never runs and `emitTimezoneWhenPaused` has no effect
+  there. The `visibilitychange` handling above covers the same scenario, so
+  returning to the tab still delivers the new timezone.
+
+If the default cadence does not fit your app, you can install the web
+implementation yourself with a different one — for example, to rely on
+visibility and focus events only:
+
+```dart
+// web_timezone_setup.dart — import this only from web-specific code.
+import 'package:flutter_timezone_observer/flutter_timezone_observer_platform_interface.dart';
+import 'package:flutter_timezone_observer/flutter_timezone_observer_web.dart';
+
+void setUpTimezoneObserver() {
+  FlutterTimezoneObserverPlatform.instance = FlutterTimezoneObserverWeb(
+    pollInterval: Duration.zero, // or any custom interval
+  );
+}
+```
+
+---
 
 ## Installation
 ### 1. Add to `pubspec.yaml`
