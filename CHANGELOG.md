@@ -1,3 +1,9 @@
+# Unreleased
+
+### Changes
+
+* Android: migrate to built-in Kotlin (AGP 9). The plugin no longer applies the Kotlin Gradle Plugin, so Flutter stops warning that it will fail future builds. Requires Flutter 3.44 / Dart 3.12, as Flutter's migration guide asks.
+
 # 1.2.0 (2026-08-21)
 
 ### Features
